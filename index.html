@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CRM Keluhan WTP PS</title>
+    <title>CRM WTP PS - Bar ID</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
@@ -11,6 +11,24 @@
     />
   </head>
   <body class="bg-slate-100 font-sans text-slate-800">
+    <!-- Toast Notification Banner -->
+    <div
+      id="toastBanner"
+      class="fixed top-5 right-5 z-[60] hidden max-w-sm w-full shadow-2xl rounded-xl p-4 text-white transition-all duration-300 flex items-start gap-3"
+    >
+      <i
+        id="toastIcon"
+        class="fa-solid fa-circle-exclamation text-xl mt-0.5"
+      ></i>
+      <div class="flex-1">
+        <p id="toastTitle" class="font-extrabold text-sm">Peringatan</p>
+        <p id="toastMessage" class="text-xs mt-0.5 opacity-95"></p>
+      </div>
+      <button onclick="hideToast()" class="text-white/80 hover:text-white">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
     <!-- Navbar -->
     <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-40">
       <div
@@ -22,7 +40,7 @@
           </div>
           <div>
             <h1 class="text-lg sm:text-xl font-extrabold tracking-wide">
-              CRM Keluhan WTP PS
+              CRM WTP PS
             </h1>
             <p class="text-xs text-blue-200" id="connectionStatus">
               Memeriksa koneksi Spreadsheet...
@@ -48,7 +66,7 @@
             onclick="openFormModal('create')"
             class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow flex items-center"
           >
-            <i class="fa-solid fa-plus mr-2"></i> Input Keluhan
+            <i class="fa-solid fa-plus mr-2"></i> Input Bar ID
           </button>
         </div>
       </div>
@@ -67,7 +85,7 @@
               <p
                 class="text-xs font-extrabold uppercase tracking-wider text-slate-300"
               >
-                TOTAL KELUHAN
+                TOTAL BAR ID
               </p>
               <p class="text-3xl font-black mt-2" id="statTotal">0</p>
             </div>
@@ -76,7 +94,7 @@
             </div>
           </div>
           <p class="text-[11px] font-bold text-slate-400 mt-3">
-            Semua Tiket Masuk
+            Semua Bar ID Terdaftar
           </p>
         </div>
 
@@ -249,7 +267,7 @@
         <div
           class="bg-blue-800 px-6 py-4 text-white flex justify-between items-center"
         >
-          <h3 id="modalTitle" class="font-bold text-lg">Input Keluhan Baru</h3>
+          <h3 id="modalTitle" class="font-bold text-lg">Input Bar ID Baru</h3>
           <button
             onclick="closeFormModal()"
             class="text-white/80 hover:text-white"
@@ -273,9 +291,20 @@
                 type="text"
                 id="barId"
                 required
+                oninput="checkDuplicateBarId()"
                 placeholder="Contoh: CZN7-0036"
-                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                class="w-full px-3 py-2 border rounded-lg text-sm font-bold uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
+              <!-- Notifikasi Peringatan Bar ID Duplikat -->
+              <p
+                id="barIdWarning"
+                class="hidden text-xs font-bold text-rose-600 mt-1.5 flex items-center gap-1"
+              >
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span
+                  >Bar ID sudah ada! Tidak bisa membuat Bar ID yang sama.</span
+                >
+              </p>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1"
@@ -412,13 +441,13 @@
 
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1"
-              >Detail Keluhan *</label
+              >Detail *</label
             >
             <textarea
               id="detail"
               required
               rows="2"
-              placeholder="Jelaskan kronologi atau lokasi spesifik keluhan..."
+              placeholder="Jelaskan kronologi atau lokasi spesifik..."
               class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
             ></textarea>
           </div>
@@ -513,7 +542,7 @@
             <button
               type="submit"
               id="btnSubmit"
-              class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-bold shadow flex items-center"
+              class="px-5 py-2 bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white rounded-lg text-sm font-bold shadow flex items-center"
             >
               <span>Simpan ke Spreadsheet</span>
             </button>
@@ -622,12 +651,92 @@
 
     <script>
       const DEFAULT_GAS_URL =
-        "https://script.google.com/macros/s/AKfycbyaG42LTGj6TDszyH-wPCZuMe1MBSXpX8sw1IoDC5MswJ0OZ2KJMfTtN2bpaPIJI1I-pQ/exec";
+        "https://script.google.com/macros/s/AKfycbw_aIo_1uFzxFbbKG4dsBbRYNxajq3Vdq7vEbNE0LVv4HvbuaSMbfpU8wpuvjM0Ig5ccg/exec";
 
       let GAS_URL =
         localStorage.getItem("wtp_gas_url") ||
         (DEFAULT_GAS_URL.startsWith("http") ? DEFAULT_GAS_URL : "");
       let complaints = [];
+      let toastTimeout;
+
+      function showToast(title, message, type = "error") {
+        const banner = document.getElementById("toastBanner");
+        const icon = document.getElementById("toastIcon");
+        document.getElementById("toastTitle").innerText = title;
+        document.getElementById("toastMessage").innerText = message;
+
+        banner.classList.remove(
+          "hidden",
+          "bg-rose-600",
+          "bg-emerald-600",
+          "bg-amber-600",
+        );
+        if (type === "success") {
+          banner.classList.add("bg-emerald-600");
+          icon.className = "fa-solid fa-circle-check text-xl mt-0.5";
+        } else {
+          banner.classList.add("bg-rose-600");
+          icon.className = "fa-solid fa-triangle-exclamation text-xl mt-0.5";
+        }
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(hideToast, 4500);
+      }
+
+      function hideToast() {
+        document.getElementById("toastBanner").classList.add("hidden");
+      }
+
+      // Cek real-time apakah Bar ID sudah ada di database
+      function checkDuplicateBarId() {
+        const barIdInput = document.getElementById("barId");
+        const warningEl = document.getElementById("barIdWarning");
+        const btnSubmit = document.getElementById("btnSubmit");
+        const currentRowIndex = document.getElementById("rowIndex").value;
+
+        const val = barIdInput.value.trim().toUpperCase();
+        if (!val) {
+          warningEl.classList.add("hidden");
+          barIdInput.classList.remove(
+            "border-rose-500",
+            "bg-rose-50",
+            "text-rose-700",
+          );
+          btnSubmit.disabled = false;
+          return false;
+        }
+
+        const isDuplicate = complaints.some((item) => {
+          const sameId =
+            String(item.barId || "")
+              .trim()
+              .toUpperCase() === val;
+          // Jika mode create, semua Bar ID yang sama dilarang
+          if (!currentRowIndex) return sameId;
+          // Jika mode edit, abaikan baris miliknya sendiri
+          return sameId && String(item.rowIndex) !== String(currentRowIndex);
+        });
+
+        if (isDuplicate) {
+          warningEl.classList.remove("hidden");
+          barIdInput.classList.add(
+            "border-rose-500",
+            "bg-rose-50",
+            "text-rose-700",
+          );
+          btnSubmit.disabled = true;
+          return true;
+        } else {
+          warningEl.classList.add("hidden");
+          barIdInput.classList.remove(
+            "border-rose-500",
+            "bg-rose-50",
+            "text-rose-700",
+          );
+          btnSubmit.disabled = false;
+          return false;
+        }
+      }
 
       function toggleKeluhanLainnya() {
         const chk = document.getElementById("chkKeluhanLainnya");
@@ -692,7 +801,7 @@
             updateStats();
             renderTable();
           } else {
-            alert("Error dari Spreadsheet: " + json.message);
+            showToast("Gagal Memuat Data", json.message, "error");
           }
         } catch (err) {
           document.getElementById("tableBody").innerHTML =
@@ -758,7 +867,7 @@
         });
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada data keluhan yang cocok.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada data Bar ID yang cocok.</td></tr>`;
           return;
         }
 
@@ -860,6 +969,11 @@
         document.getElementById("prevBefore").classList.add("hidden");
         document.getElementById("prevAfter").classList.add("hidden");
         document.getElementById("inputKeluhanLainnya").classList.add("hidden");
+        document.getElementById("barIdWarning").classList.add("hidden");
+        document
+          .getElementById("barId")
+          .classList.remove("border-rose-500", "bg-rose-50", "text-rose-700");
+        document.getElementById("btnSubmit").disabled = false;
 
         const checkboxes = document.querySelectorAll(
           'input[name="jenisKeluhanOpt"]',
@@ -870,14 +984,13 @@
         if (chkLainnya) chkLainnya.checked = false;
 
         if (mode === "create") {
-          document.getElementById("modalTitle").innerText =
-            "Input Keluhan Baru";
+          document.getElementById("modalTitle").innerText = "Input Bar ID Baru";
           document.getElementById("rowIndex").value = "";
           document.getElementById("existingBefore").value = "";
           document.getElementById("existingAfter").value = "";
         } else {
           document.getElementById("modalTitle").innerText =
-            "Edit Data & Update Penanganan";
+            "Edit Data & Update Penanganan Bar ID";
           document.getElementById("rowIndex").value = data.rowIndex;
           document.getElementById("barId").value = data.barId;
           document.getElementById("cluster").value = data.cluster;
@@ -937,7 +1050,22 @@
       async function handleFormSubmit(e) {
         e.preventDefault();
         if (!GAS_URL) {
-          alert("Harap isi Web App URL Apps Script terlebih dahulu!");
+          showToast(
+            "URL Belum Diatur",
+            "Harap isi Web App URL Apps Script terlebih dahulu!",
+            "error",
+          );
+          return;
+        }
+
+        // Cek ulang duplikat Bar ID sebelum submit
+        const barIdVal = document.getElementById("barId").value.trim();
+        if (checkDuplicateBarId()) {
+          showToast(
+            "Bar ID Sudah Ada!",
+            `Bar ID "${barIdVal}" sudah terdaftar. Silakan gunakan tombol Edit pada tabel untuk mengubah datanya.`,
+            "error",
+          );
           return;
         }
 
@@ -956,7 +1084,11 @@
         }
 
         if (selectedKeluhan.length === 0) {
-          alert("Pilih minimal 1 Jenis Keluhan!");
+          showToast(
+            "Data Belum Lengkap",
+            "Pilih minimal 1 Jenis Keluhan!",
+            "error",
+          );
           return;
         }
 
@@ -979,7 +1111,7 @@
           const payload = {
             actionType: rowIndex ? "update" : "create",
             rowIndex: rowIndex,
-            barId: document.getElementById("barId").value,
+            barId: barIdVal,
             cluster: document.getElementById("cluster").value,
             jenisKeluhan: selectedKeluhan.join(", "),
             detail: document.getElementById("detail").value,
@@ -998,12 +1130,17 @@
 
           if (json.status === "success") {
             closeFormModal();
+            showToast("Berhasil", json.message, "success");
             fetchData();
           } else {
-            alert("Gagal menyimpan: " + json.message);
+            showToast("Gagal Menyimpan", json.message, "error");
           }
         } catch (err) {
-          alert("Terjadi kesalahan jaringan saat menyimpan data.");
+          showToast(
+            "Kesalahan Jaringan",
+            "Terjadi kesalahan jaringan saat menyimpan data.",
+            "error",
+          );
         } finally {
           btn.disabled = false;
           btn.innerHTML = `<span>Simpan ke Spreadsheet</span>`;
@@ -1011,16 +1148,23 @@
       }
 
       async function deleteRow(rowIndex) {
-        if (!confirm("Hapus baris keluhan ini dari Spreadsheet?")) return;
+        if (!confirm("Hapus baris Bar ID ini dari Spreadsheet?")) return;
         try {
           const res = await fetch(GAS_URL, {
             method: "POST",
             body: JSON.stringify({ actionType: "delete", rowIndex: rowIndex }),
           });
           const json = await res.json();
-          if (json.status === "success") fetchData();
+          if (json.status === "success") {
+            showToast("Dihapus", "Data Bar ID berhasil dihapus.", "success");
+            fetchData();
+          }
         } catch (err) {
-          alert("Gagal menghapus data.");
+          showToast(
+            "Gagal Menghapus",
+            "Terjadi kesalahan saat menghapus data.",
+            "error",
+          );
         }
       }
 
