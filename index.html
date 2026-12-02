@@ -373,8 +373,8 @@
               >
                 <input
                   type="checkbox"
-                  id="jenisKeluhanOpt"
-                  onchange="toggleKeluhanLainnya()"
+                  name="jenisKeluhanOpt"
+                  value="Bocor Internal"
                   class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
                 />
                 <span>Bocor Internal</span>
@@ -384,11 +384,22 @@
               >
                 <input
                   type="checkbox"
-                  id="jenisKeluhanOpt"
-                  onchange="toggleKeluhanLainnya()"
+                  name="jenisKeluhanOpt"
+                  value="Lockable Lepas"
                   class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
                 />
                 <span>Lockable Lepas</span>
+              </label>
+              <label
+                class="flex items-center space-x-2 text-xs font-semibold text-slate-700 cursor-pointer p-1.5 rounded-lg hover:bg-white transition"
+              >
+                <input
+                  type="checkbox"
+                  id="chkKeluhanLainnya"
+                  onchange="toggleKeluhanLainnya()"
+                  class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+                />
+                <span>Lainnya...</span>
               </label>
             </div>
             <input
@@ -610,7 +621,6 @@
     </div>
 
     <script>
-      // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA AGAR OTOMATIS TERHUBUNG DI SEMUA DEVICE
       const DEFAULT_GAS_URL =
         "https://script.google.com/macros/s/AKfycbyaG42LTGj6TDszyH-wPCZuMe1MBSXpX8sw1IoDC5MswJ0OZ2KJMfTtN2bpaPIJI1I-pQ/exec";
 
@@ -622,6 +632,7 @@
       function toggleKeluhanLainnya() {
         const chk = document.getElementById("chkKeluhanLainnya");
         const inp = document.getElementById("inputKeluhanLainnya");
+        if (!chk || !inp) return;
         if (chk.checked) {
           inp.classList.remove("hidden");
           inp.focus();
@@ -759,7 +770,6 @@
               item.fotoAfter && String(item.fotoAfter).trim() !== "";
             const status = getComplaintStatus(item);
 
-            // Tampilkan jenis keluhan sebagai tag/badge terpisah jika dipisahkan koma
             const keluhanTags = String(item.jenisKeluhan || "")
               .split(",")
               .map((k) => k.trim())
@@ -855,7 +865,9 @@
           'input[name="jenisKeluhanOpt"]',
         );
         checkboxes.forEach((cb) => (cb.checked = false));
-        document.getElementById("chkKeluhanLainnya").checked = false;
+
+        const chkLainnya = document.getElementById("chkKeluhanLainnya");
+        if (chkLainnya) chkLainnya.checked = false;
 
         if (mode === "create") {
           document.getElementById("modalTitle").innerText =
@@ -870,7 +882,6 @@
           document.getElementById("barId").value = data.barId;
           document.getElementById("cluster").value = data.cluster;
 
-          // Centang checkbox sesuai data yang tersimpan
           const savedItems = String(data.jenisKeluhan || "")
             .split(",")
             .map((s) => s.trim())
@@ -888,8 +899,8 @@
             }
           });
 
-          if (customItems.length > 0) {
-            document.getElementById("chkKeluhanLainnya").checked = true;
+          if (customItems.length > 0 && chkLainnya) {
+            chkLainnya.checked = true;
             const inpLainnya = document.getElementById("inputKeluhanLainnya");
             inpLainnya.classList.remove("hidden");
             inpLainnya.value = customItems.join(", ");
@@ -930,12 +941,12 @@
           return;
         }
 
-        // Kumpulkan semua jenis keluhan yang dicentang
         const selectedKeluhan = Array.from(
           document.querySelectorAll('input[name="jenisKeluhanOpt"]:checked'),
         ).map((cb) => cb.value);
 
-        if (document.getElementById("chkKeluhanLainnya").checked) {
+        const chkLainnya = document.getElementById("chkKeluhanLainnya");
+        if (chkLainnya && chkLainnya.checked) {
           const lainnyaVal = document
             .getElementById("inputKeluhanLainnya")
             .value.trim();
