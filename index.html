@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CRM Keluhan WTP PS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-slate-100 font-sans text-slate-800">
+    <!-- Navbar -->
+    <nav class="bg-blue-800 text-white shadow-lg sticky top-0 z-40">
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap justify-between items-center gap-3"
+      >
+        <div class="flex items-center space-x-3">
+          <div class="bg-white/10 p-2 rounded-lg">
+            <i class="fa-solid fa-water text-cyan-300 text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-wide">
+              CRM Keluhan WTP PS
+            </h1>
+            <p class="text-xs text-blue-200" id="connectionStatus">
+              Memeriksa koneksi Spreadsheet...
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            onclick="openConfigModal()"
+            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition border border-blue-600"
+            title="Pengaturan URL Apps Script"
+          >
+            <i class="fa-solid fa-gear mr-1"></i> API URL
+          </button>
+          <button
+            onclick="fetchData()"
+            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition border border-blue-600"
+            title="Refresh Data"
+          >
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+          <button
+            onclick="openFormModal('create')"
+            class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow flex items-center"
+          >
+            <i class="fa-solid fa-plus mr-2"></i> Input Keluhan
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <!-- Statistik -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold text-slate-400 uppercase">
+            Total Keluhan
+          </p>
+          <p class="text-2xl font-bold text-slate-800 mt-1" id="statTotal">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold text-amber-500 uppercase">
+            Open / Proses
+          </p>
+          <p class="text-2xl font-bold text-slate-800 mt-1" id="statPending">
+            0
+          </p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold text-emerald-500 uppercase">
+            Selesai (Ada After)
+          </p>
+          <p class="text-2xl font-bold text-slate-800 mt-1" id="statDone">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold text-blue-500 uppercase">
+            Total Cluster
+          </p>
+          <p class="text-2xl font-bold text-slate-800 mt-1" id="statCluster">
+            0
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter & Pencarian -->
+      <div
+        class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col md:flex-row gap-3 justify-between"
+      >
+        <div class="relative flex-1">
+          <i
+            class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          ></i>
+          <input
+            type="text"
+            id="searchInput"
+            oninput="renderTable()"
+            placeholder="Cari Bar ID, Cluster, Jenis Keluhan, Detail..."
+            class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          />
+        </div>
+        <div class="flex gap-2">
+          <select
+            id="filterCluster"
+            onchange="renderTable()"
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none"
+          >
+            <option value="">Semua Cluster</option>
+          </select>
+          <select
+            id="filterStatus"
+            onchange="renderTable()"
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none"
+          >
+            <option value="">Semua Status</option>
+            <option value="open">Belum Ada Foto After</option>
+            <option value="done">Sudah Ada Foto After</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tabel Data -->
+      <div
+        class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead
+              class="bg-slate-50 text-slate-600 uppercase text-xs tracking-wider border-b border-slate-200"
+            >
+              <tr>
+                <th class="py-3 px-4">Bar ID</th>
+                <th class="py-3 px-4">Cluster</th>
+                <th class="py-3 px-4">Jenis Keluhan</th>
+                <th class="py-3 px-4">Detail & Catatan</th>
+                <th class="py-3 px-4">Action</th>
+                <th class="py-3 px-4 text-center">Before / After</th>
+                <th class="py-3 px-4">Last Update</th>
+                <th class="py-3 px-4 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-200 text-sm">
+              <tr>
+                <td colspan="8" class="text-center py-8 text-slate-400">
+                  Memuat data...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Form Create/Edit -->
+    <div
+      id="formModal"
+      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-8"
+      >
+        <div
+          class="bg-blue-800 px-6 py-4 text-white flex justify-between items-center"
+        >
+          <h3 id="modalTitle" class="font-bold text-lg">Input Keluhan Baru</h3>
+          <button
+            onclick="closeFormModal()"
+            class="text-white/80 hover:text-white"
+          >
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+        <form
+          id="crmForm"
+          onsubmit="handleFormSubmit(event)"
+          class="p-6 space-y-4 max-h-[80vh] overflow-y-auto"
+        >
+          <input type="hidden" id="rowIndex" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >Bar ID *</label
+              >
+              <input
+                type="text"
+                id="barId"
+                required
+                placeholder="Contoh: BAR-001"
+                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >Cluster *</label
+              >
+              <input
+                type="text"
+                id="cluster"
+                required
+                placeholder="Contoh: Cluster A"
+                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >Jenis Keluhan *</label
+              >
+              <input
+                type="text"
+                id="jenisKeluhan"
+                required
+                placeholder="Air Keruh / Pipa Bocor"
+                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1"
+              >Detail Keluhan *</label
+            >
+            <textarea
+              id="detail"
+              required
+              rows="2"
+              placeholder="Jelaskan kronologi atau lokasi spesifik keluhan..."
+              class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            ></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >Action (Tindakan)</label
+              >
+              <input
+                type="text"
+                id="action"
+                placeholder="Contoh: Flushing pipa / Ganti meteran"
+                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >Catatan</label
+              >
+              <input
+                type="text"
+                id="catatan"
+                placeholder="Catatan tambahan teknisi..."
+                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Upload Foto Before & After -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >Foto Before</label
+              >
+              <input
+                type="file"
+                id="fileBefore"
+                accept="image/*"
+                onchange="previewImage(this, 'prevBefore')"
+                class="w-full text-xs border rounded-lg p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700"
+              />
+              <input type="hidden" id="existingBefore" />
+              <img
+                id="prevBefore"
+                src=""
+                class="mt-2 h-28 w-full object-cover rounded-lg border hidden"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1"
+                >Foto After</label
+              >
+              <input
+                type="file"
+                id="fileAfter"
+                accept="image/*"
+                onchange="previewImage(this, 'prevAfter')"
+                class="w-full text-xs border rounded-lg p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-emerald-50 file:text-emerald-700"
+              />
+              <input type="hidden" id="existingAfter" />
+              <img
+                id="prevAfter"
+                src=""
+                class="mt-2 h-28 w-full object-cover rounded-lg border hidden"
+              />
+            </div>
+          </div>
+
+          <div class="flex justify-end space-x-3 pt-4 border-t">
+            <button
+              type="button"
+              onclick="closeFormModal()"
+              class="px-4 py-2 border rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              id="btnSubmit"
+              class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-semibold shadow flex items-center"
+            >
+              <span>Simpan ke Spreadsheet</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Compare Before vs After -->
+    <div
+      id="compareModal"
+      class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-xl w-full max-w-4xl overflow-hidden"
+      >
+        <div
+          class="bg-slate-800 px-6 py-4 text-white flex justify-between items-center"
+        >
+          <h3 class="font-bold text-lg" id="compareTitle">
+            Dokumentasi Before vs After
+          </h3>
+          <button
+            onclick="closeCompareModal()"
+            class="text-white/80 hover:text-white"
+          >
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50">
+          <div class="bg-white p-3 rounded-xl border shadow-sm">
+            <span
+              class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded mb-2"
+              >BEFORE</span
+            >
+            <div
+              id="compareBeforeBox"
+              class="h-64 flex items-center justify-center bg-slate-100 rounded-lg overflow-hidden"
+            ></div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border shadow-sm">
+            <span
+              class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded mb-2"
+              >AFTER</span
+            >
+            <div
+              id="compareAfterBox"
+              class="h-64 flex items-center justify-center bg-slate-100 rounded-lg overflow-hidden"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Setting API URL -->
+    <div
+      id="configModal"
+      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+      >
+        <div
+          class="bg-slate-800 px-6 py-4 text-white flex justify-between items-center"
+        >
+          <h3 class="font-bold text-base">Konfigurasi Google Apps Script</h3>
+          <button
+            onclick="closeConfigModal()"
+            class="text-white/80 hover:text-white"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1"
+              >Web App URL (/exec)</label
+            >
+            <input
+              type="url"
+              id="apiUrlInput"
+              placeholder="https://script.google.com/macros/s/..."
+              class="w-full px-3 py-2 border rounded-lg text-sm"
+            />
+            <p class="text-[11px] text-slate-500 mt-1">
+              Paste URL hasil deploy Google Apps Script Anda di sini.
+            </p>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button
+              onclick="closeConfigModal()"
+              class="px-4 py-2 border rounded-lg text-sm"
+            >
+              Tutup
+            </button>
+            <button
+              onclick="saveApiUrl()"
+              class="px-4 py-2 bg-blue-700 text-white rounded-lg text-sm font-medium"
+            >
+              Simpan & Hubungkan
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA AGAR OTOMATIS TERHUBUNG DI SEMUA DEVICE
+      const DEFAULT_GAS_URL =
+        "https://script.google.com/macros/s/AKfycbyHU2mGaux1VZ1PZZwKMlMqA1_cgws6gVSdjrf8YJmizqbeHCvUJ-KQ-8kmhNXuS7dEdA/exec";
+
+      let GAS_URL =
+        localStorage.getItem("wtp_gas_url") ||
+        (DEFAULT_GAS_URL.startsWith("http") ? DEFAULT_GAS_URL : "");
+      let complaints = [];
+
+      function updateConnectionBadge() {
+        const el = document.getElementById("connectionStatus");
+        if (GAS_URL) {
+          el.innerHTML = `<i class="fa-solid fa-circle text-emerald-400 text-[10px] mr-1"></i> Terhubung ke Google Sheets`;
+        } else {
+          el.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-300 mr-1"></i> URL Apps Script belum diatur (Klik tombol API URL)`;
+        }
+      }
+
+      async function fetchData() {
+        updateConnectionBadge();
+        if (!GAS_URL) {
+          document.getElementById("tableBody").innerHTML =
+            `<tr><td colspan="8" class="text-center py-8 text-slate-500">Silakan klik tombol <b>API URL</b> di kanan atas untuk memasukkan URL Google Apps Script Anda.</td></tr>`;
+          return;
+        }
+
+        document.getElementById("tableBody").innerHTML =
+          `<tr><td colspan="8" class="text-center py-8 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengambil data dari Spreadsheet...</td></tr>`;
+
+        try {
+          const res = await fetch(GAS_URL);
+          const json = await res.json();
+          if (json.status === "success") {
+            complaints = json.data;
+            populateClusterFilter();
+            updateStats();
+            renderTable();
+          } else {
+            alert("Error dari Spreadsheet: " + json.message);
+          }
+        } catch (err) {
+          document.getElementById("tableBody").innerHTML =
+            `<tr><td colspan="8" class="text-center py-8 text-rose-500">Gagal terhubung ke Spreadsheet. Pastikan URL benar dan akses diatur ke <b>Anyone</b>.</td></tr>`;
+        }
+      }
+
+      function updateStats() {
+        document.getElementById("statTotal").innerText = complaints.length;
+        const done = complaints.filter(
+          (c) => c.fotoAfter && c.fotoAfter.trim() !== "",
+        ).length;
+        document.getElementById("statDone").innerText = done;
+        document.getElementById("statPending").innerText =
+          complaints.length - done;
+        const clusters = new Set(
+          complaints.map((c) => c.cluster).filter(Boolean),
+        );
+        document.getElementById("statCluster").innerText = clusters.size;
+      }
+
+      function populateClusterFilter() {
+        const select = document.getElementById("filterCluster");
+        const current = select.value;
+        const clusters = [
+          ...new Set(complaints.map((c) => c.cluster).filter(Boolean)),
+        ].sort();
+        select.innerHTML =
+          `<option value="">Semua Cluster</option>` +
+          clusters.map((c) => `<option value="${c}">${c}</option>`).join("");
+        select.value = current;
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById("tableBody");
+        const search = document
+          .getElementById("searchInput")
+          .value.toLowerCase();
+        const clusterFilter = document.getElementById("filterCluster").value;
+        const statusFilter = document.getElementById("filterStatus").value;
+
+        const filtered = complaints.filter((item) => {
+          const text =
+            `${item.barId} ${item.cluster} ${item.jenisKeluhan} ${item.detail} ${item.action} ${item.catatan}`.toLowerCase();
+          const matchSearch = text.includes(search);
+          const matchCluster = !clusterFilter || item.cluster === clusterFilter;
+          const hasAfter = item.fotoAfter && item.fotoAfter.trim() !== "";
+          const matchStatus =
+            !statusFilter || (statusFilter === "done" ? hasAfter : !hasAfter);
+          return matchSearch && matchCluster && matchStatus;
+        });
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">Tidak ada data keluhan yang cocok.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((item, idx) => {
+            const hasBefore = item.fotoBefore && item.fotoBefore.trim() !== "";
+            const hasAfter = item.fotoAfter && item.fotoAfter.trim() !== "";
+            return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">${escapeHtml(item.barId)}</td>
+                        <td class="py-3 px-4 font-medium whitespace-nowrap">${escapeHtml(item.cluster)}</td>
+                        <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md text-xs font-semibold">${escapeHtml(item.jenisKeluhan)}</span></td>
+                        <td class="py-3 px-4 max-w-xs">
+                            <p class="text-slate-800 line-clamp-2">${escapeHtml(item.detail)}</p>
+                            ${item.catatan ? `<p class="text-xs text-slate-400 mt-1"><i class="fa-regular fa-note-sticky mr-1"></i>${escapeHtml(item.catatan)}</p>` : ""}
+                        </td>
+                        <td class="py-3 px-4 text-slate-600">${escapeHtml(item.action || "-")}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <button onclick='openCompareModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${hasAfter ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"} hover:opacity-80">
+                                <i class="fa-regular fa-images"></i>
+                                ${hasBefore ? "Before" : "-"} / ${hasAfter ? "After" : "-"}
+                            </button>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(item.lastUpdate)}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <div class="flex justify-center gap-1.5">
+                                <button onclick='openFormModal("update", ${JSON.stringify(item).replace(/'/g, "&#39;")})' class="p-1.5 bg-amber-100 text-amber-700 rounded hover:bg-amber-200" title="Edit">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="deleteRow(${item.rowIndex})" class="p-1.5 bg-rose-100 text-rose-700 rounded hover:bg-rose-200" title="Hapus">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+          })
+          .join("");
+      }
+
+      // Kompresi gambar otomatis di browser sebelum dikirim ke Apps Script (agar cepat & hemat kuota Drive)
+      function compressImage(file, maxWidth = 1000, quality = 0.75) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.readAsDataURL(file);
+          reader.onload = (e) => {
+            const img = new Image();
+            img.src = e.target.result;
+            img.onload = () => {
+              const canvas = document.createElement("canvas");
+              let width = img.width;
+              let height = img.height;
+              if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              }
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+          };
+        });
+      }
+
+      function previewImage(input, imgId) {
+        const img = document.getElementById(imgId);
+        if (input.files && input.files[0]) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            img.src = e.target.result;
+            img.classList.remove("hidden");
+          };
+          reader.readAsDataURL(input.files[0]);
+        }
+      }
+
+      function openFormModal(mode, data = null) {
+        const modal = document.getElementById("formModal");
+        document.getElementById("crmForm").reset();
+        document.getElementById("prevBefore").classList.add("hidden");
+        document.getElementById("prevAfter").classList.add("hidden");
+
+        if (mode === "create") {
+          document.getElementById("modalTitle").innerText =
+            "Input Keluhan Baru";
+          document.getElementById("rowIndex").value = "";
+          document.getElementById("existingBefore").value = "";
+          document.getElementById("existingAfter").value = "";
+        } else {
+          document.getElementById("modalTitle").innerText =
+            "Edit Data & Update Foto After";
+          document.getElementById("rowIndex").value = data.rowIndex;
+          document.getElementById("barId").value = data.barId;
+          document.getElementById("cluster").value = data.cluster;
+          document.getElementById("jenisKeluhan").value = data.jenisKeluhan;
+          document.getElementById("detail").value = data.detail;
+          document.getElementById("action").value = data.action;
+          document.getElementById("catatan").value = data.catatan;
+          document.getElementById("existingBefore").value =
+            data.fotoBefore || "";
+          document.getElementById("existingAfter").value = data.fotoAfter || "";
+
+          if (data.fotoBefore) {
+            const pb = document.getElementById("prevBefore");
+            pb.src = data.fotoBefore;
+            pb.classList.remove("hidden");
+          }
+          if (data.fotoAfter) {
+            const pa = document.getElementById("prevAfter");
+            pa.src = data.fotoAfter;
+            pa.classList.remove("hidden");
+          }
+        }
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeFormModal() {
+        document.getElementById("formModal").classList.add("hidden");
+        document.getElementById("formModal").classList.remove("flex");
+      }
+
+      async function handleFormSubmit(e) {
+        e.preventDefault();
+        if (!GAS_URL) {
+          alert("Harap isi Web App URL Apps Script terlebih dahulu!");
+          return;
+        }
+
+        const btn = document.getElementById("btnSubmit");
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-2"></i>Menyimpan...`;
+
+        try {
+          const fileBefore = document.getElementById("fileBefore").files[0];
+          const fileAfter = document.getElementById("fileAfter").files[0];
+
+          const fotoBefore = fileBefore
+            ? await compressImage(fileBefore)
+            : document.getElementById("existingBefore").value;
+          const fotoAfter = fileAfter
+            ? await compressImage(fileAfter)
+            : document.getElementById("existingAfter").value;
+
+          const rowIndex = document.getElementById("rowIndex").value;
+          const payload = {
+            actionType: rowIndex ? "update" : "create",
+            rowIndex: rowIndex,
+            barId: document.getElementById("barId").value,
+            cluster: document.getElementById("cluster").value,
+            jenisKeluhan: document.getElementById("jenisKeluhan").value,
+            detail: document.getElementById("detail").value,
+            action: document.getElementById("action").value,
+            catatan: document.getElementById("catatan").value,
+            fotoBefore: fotoBefore,
+            fotoAfter: fotoAfter,
+          };
+
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          const json = await res.json();
+
+          if (json.status === "success") {
+            closeFormModal();
+            fetchData();
+          } else {
+            alert("Gagal menyimpan: " + json.message);
+          }
+        } catch (err) {
+          alert("Terjadi kesalahan jaringan saat menyimpan data.");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<span>Simpan ke Spreadsheet</span>`;
+        }
+      }
+
+      async function deleteRow(rowIndex) {
+        if (!confirm("Hapus baris keluhan ini dari Spreadsheet?")) return;
+        try {
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({ actionType: "delete", rowIndex: rowIndex }),
+          });
+          const json = await res.json();
+          if (json.status === "success") fetchData();
+        } catch (err) {
+          alert("Gagal menghapus data.");
+        }
+      }
+
+      function openCompareModal(item) {
+        document.getElementById("compareTitle").innerText =
+          `${item.barId} - ${item.cluster} (${item.jenisKeluhan})`;
+        document.getElementById("compareBeforeBox").innerHTML = item.fotoBefore
+          ? `<a href="${item.fotoBefore}" target="_blank" class="w-full h-full"><img src="${item.fotoBefore}" class="w-full h-full object-contain"></a>`
+          : `<span class="text-xs text-slate-400">Belum ada foto Before</span>`;
+        document.getElementById("compareAfterBox").innerHTML = item.fotoAfter
+          ? `<a href="${item.fotoAfter}" target="_blank" class="w-full h-full"><img src="${item.fotoAfter}" class="w-full h-full object-contain"></a>`
+          : `<span class="text-xs text-slate-400">Belum ada foto After</span>`;
+
+        const modal = document.getElementById("compareModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeCompareModal() {
+        document.getElementById("compareModal").classList.add("hidden");
+        document.getElementById("compareModal").classList.remove("flex");
+      }
+
+      function openConfigModal() {
+        document.getElementById("apiUrlInput").value = GAS_URL;
+        document.getElementById("configModal").classList.remove("hidden");
+        document.getElementById("configModal").classList.add("flex");
+      }
+
+      function closeConfigModal() {
+        document.getElementById("configModal").classList.add("hidden");
+        document.getElementById("configModal").classList.remove("flex");
+      }
+
+      function saveApiUrl() {
+        const url = document.getElementById("apiUrlInput").value.trim();
+        if (!url) return alert("URL tidak boleh kosong");
+        localStorage.setItem("wtp_gas_url", url);
+        GAS_URL = url;
+        closeConfigModal();
+        fetchData();
+      }
+
+      function escapeHtml(str) {
+        return String(str || "").replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[m],
+        );
+      }
+
+      // Load data saat halaman dibuka
+      fetchData();
+    </script>
+  </body>
+</html>
