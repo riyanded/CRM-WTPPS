@@ -21,7 +21,7 @@
             <i class="fa-solid fa-water text-cyan-300 text-xl"></i>
           </div>
           <div>
-            <h1 class="text-lg sm:text-xl font-bold tracking-wide">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-wide">
               CRM Keluhan WTP PS
             </h1>
             <p class="text-xs text-blue-200" id="connectionStatus">
@@ -32,21 +32,21 @@
         <div class="flex items-center gap-2">
           <button
             onclick="openConfigModal()"
-            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition border border-blue-600"
+            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition border border-blue-600"
             title="Pengaturan URL Apps Script"
           >
             <i class="fa-solid fa-gear mr-1"></i> API URL
           </button>
           <button
             onclick="fetchData()"
-            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-medium transition border border-blue-600"
+            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition border border-blue-600"
             title="Refresh Data"
           >
             <i class="fa-solid fa-rotate"></i>
           </button>
           <button
             onclick="openFormModal('create')"
-            class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow flex items-center"
+            class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow flex items-center"
           >
             <i class="fa-solid fa-plus mr-2"></i> Input Keluhan
           </button>
@@ -56,35 +56,119 @@
 
     <!-- Main Content -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <!-- Statistik -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <p class="text-xs font-semibold text-slate-400 uppercase">
-            Total Keluhan
+      <!-- Kartu Statistik (Bold & Menarik - Klik untuk filter cepat) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <!-- Total Keluhan -->
+        <div
+          onclick="quickFilterStatus('')"
+          class="cursor-pointer bg-gradient-to-br from-slate-800 to-slate-900 text-white p-5 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition relative overflow-hidden"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wider text-slate-300"
+              >
+                TOTAL KELUHAN
+              </p>
+              <p class="text-3xl font-black mt-2" id="statTotal">0</p>
+            </div>
+            <div class="bg-white/15 p-2.5 rounded-xl">
+              <i class="fa-solid fa-layer-group text-lg text-slate-200"></i>
+            </div>
+          </div>
+          <p class="text-[11px] font-bold text-slate-400 mt-3">
+            Semua Tiket Masuk
           </p>
-          <p class="text-2xl font-bold text-slate-800 mt-1" id="statTotal">0</p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <p class="text-xs font-semibold text-amber-500 uppercase">
-            Open / Proses
-          </p>
-          <p class="text-2xl font-bold text-slate-800 mt-1" id="statPending">
-            0
+
+        <!-- Status OPEN -->
+        <div
+          onclick="quickFilterStatus('open')"
+          class="cursor-pointer bg-gradient-to-br from-rose-500 to-red-600 text-white p-5 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition relative overflow-hidden"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wider text-rose-100"
+              >
+                STATUS: OPEN
+              </p>
+              <p class="text-3xl font-black mt-2" id="statOpen">0</p>
+            </div>
+            <div class="bg-white/20 p-2.5 rounded-xl">
+              <i class="fa-solid fa-circle-exclamation text-lg text-white"></i>
+            </div>
+          </div>
+          <p class="text-[11px] font-bold text-rose-100 mt-3">
+            Belum Ada Tindakan
           </p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <p class="text-xs font-semibold text-emerald-500 uppercase">
-            Selesai (Ada After)
+
+        <!-- Status PENDING -->
+        <div
+          onclick="quickFilterStatus('pending')"
+          class="cursor-pointer bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition relative overflow-hidden"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wider text-amber-100"
+              >
+                STATUS: PENDING
+              </p>
+              <p class="text-3xl font-black mt-2" id="statPending">0</p>
+            </div>
+            <div class="bg-white/20 p-2.5 rounded-xl">
+              <i class="fa-solid fa-clock-rotate-left text-lg text-white"></i>
+            </div>
+          </div>
+          <p class="text-[11px] font-bold text-amber-100 mt-3">
+            Dalam Penanganan / Proses
           </p>
-          <p class="text-2xl font-bold text-slate-800 mt-1" id="statDone">0</p>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <p class="text-xs font-semibold text-blue-500 uppercase">
-            Total Cluster
+
+        <!-- Status CLOSE -->
+        <div
+          onclick="quickFilterStatus('close')"
+          class="cursor-pointer bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-5 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition relative overflow-hidden"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wider text-emerald-100"
+              >
+                STATUS: CLOSE
+              </p>
+              <p class="text-3xl font-black mt-2" id="statClose">0</p>
+            </div>
+            <div class="bg-white/20 p-2.5 rounded-xl">
+              <i class="fa-solid fa-circle-check text-lg text-white"></i>
+            </div>
+          </div>
+          <p class="text-[11px] font-bold text-emerald-100 mt-3">
+            Selesai (Ada Foto After)
           </p>
-          <p class="text-2xl font-bold text-slate-800 mt-1" id="statCluster">
-            0
-          </p>
+        </div>
+
+        <!-- Total Cluster -->
+        <div
+          onclick="quickFilterStatus('')"
+          class="cursor-pointer bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5 rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-0.5 transition relative overflow-hidden"
+        >
+          <div class="flex justify-between items-start">
+            <div>
+              <p
+                class="text-xs font-extrabold uppercase tracking-wider text-blue-100"
+              >
+                TOTAL CLUSTER
+              </p>
+              <p class="text-3xl font-black mt-2" id="statCluster">0</p>
+            </div>
+            <div class="bg-white/20 p-2.5 rounded-xl">
+              <i class="fa-solid fa-map-location-dot text-lg text-white"></i>
+            </div>
+          </div>
+          <p class="text-[11px] font-bold text-blue-100 mt-3">Area Terdampak</p>
         </div>
       </div>
 
@@ -100,26 +184,27 @@
             type="text"
             id="searchInput"
             oninput="renderTable()"
-            placeholder="Cari Bar ID, Cluster, Jenis Keluhan, Detail..."
+            placeholder="Cari Bar ID, Cluster, Jenis Keluhan, Teknisi..."
             class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
           />
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <select
             id="filterCluster"
             onchange="renderTable()"
-            class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none"
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold bg-white focus:outline-none"
           >
             <option value="">Semua Cluster</option>
           </select>
           <select
             id="filterStatus"
             onchange="renderTable()"
-            class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none"
+            class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold bg-white focus:outline-none"
           >
             <option value="">Semua Status</option>
-            <option value="open">Belum Ada Foto After</option>
-            <option value="done">Sudah Ada Foto After</option>
+            <option value="open">Open (Baru)</option>
+            <option value="pending">Pending (Proses)</option>
+            <option value="close">Close (Selesai)</option>
           </select>
         </div>
       </div>
@@ -131,22 +216,24 @@
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead
-              class="bg-slate-50 text-slate-600 uppercase text-xs tracking-wider border-b border-slate-200"
+              class="bg-slate-50 text-slate-700 uppercase text-xs font-extrabold tracking-wider border-b border-slate-200"
             >
               <tr>
-                <th class="py-3 px-4">Bar ID</th>
-                <th class="py-3 px-4">Cluster</th>
-                <th class="py-3 px-4">Jenis Keluhan</th>
-                <th class="py-3 px-4">Detail & Catatan</th>
-                <th class="py-3 px-4">Action</th>
-                <th class="py-3 px-4 text-center">Before / After</th>
-                <th class="py-3 px-4">Last Update</th>
-                <th class="py-3 px-4 text-center">Aksi</th>
+                <th class="py-3.5 px-4">Bar ID</th>
+                <th class="py-3.5 px-4">Cluster</th>
+                <th class="py-3.5 px-4">Jenis Keluhan</th>
+                <th class="py-3.5 px-4">Detail & Catatan</th>
+                <th class="py-3.5 px-4">Action</th>
+                <th class="py-3.5 px-4">Teknisi</th>
+                <th class="py-3.5 px-4 text-center">Status</th>
+                <th class="py-3.5 px-4 text-center">Before / After</th>
+                <th class="py-3.5 px-4">Last Update</th>
+                <th class="py-3.5 px-4 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="tableBody" class="divide-y divide-slate-200 text-sm">
               <tr>
-                <td colspan="8" class="text-center py-8 text-slate-400">
+                <td colspan="10" class="text-center py-8 text-slate-400">
                   Memuat data...
                 </td>
               </tr>
@@ -178,51 +265,51 @@
         <form
           id="crmForm"
           onsubmit="handleFormSubmit(event)"
-          class="p-6 space-y-4 max-h-[80vh] overflow-y-auto"
+          class="p-6 space-y-4 max-h-[82vh] overflow-y-auto"
         >
           <input type="hidden" id="rowIndex" />
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1"
+              <label class="block text-xs font-bold text-slate-700 mb-1"
                 >Bar ID *</label
               >
               <input
                 type="text"
                 id="barId"
                 required
-                placeholder="Contoh: BAR-001"
+                placeholder="Contoh: CZN7-0036"
                 class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1"
+              <label class="block text-xs font-bold text-slate-700 mb-1"
                 >Cluster *</label
               >
               <input
                 type="text"
                 id="cluster"
                 required
-                placeholder="Contoh: Cluster A"
+                placeholder="Contoh: Cityzen North"
                 class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1"
+              <label class="block text-xs font-bold text-slate-700 mb-1"
                 >Jenis Keluhan *</label
               >
               <input
                 type="text"
                 id="jenisKeluhan"
                 required
-                placeholder="Air Keruh / Pipa Bocor"
+                placeholder="Air Bau dan Keruh"
                 class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1"
+            <label class="block text-xs font-bold text-slate-700 mb-1"
               >Detail Keluhan *</label
             >
             <textarea
@@ -234,26 +321,37 @@
             ></textarea>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1"
+              <label class="block text-xs font-bold text-slate-700 mb-1"
                 >Action (Tindakan)</label
               >
               <input
                 type="text"
                 id="action"
-                placeholder="Contoh: Flushing pipa / Ganti meteran"
+                placeholder="Contoh: Flushing"
                 class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1"
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Teknisi</label
+              >
+              <input
+                type="text"
+                id="teknisi"
+                placeholder="Nama teknisi lapangan..."
+                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1"
                 >Catatan</label
               >
               <input
                 type="text"
                 id="catatan"
-                placeholder="Catatan tambahan teknisi..."
+                placeholder="Catatan tambahan..."
                 class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
             </div>
@@ -262,7 +360,7 @@
           <!-- Upload Foto Before & After -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1"
+              <label class="block text-xs font-bold text-slate-700 mb-1"
                 >Foto Before</label
               >
               <input
@@ -270,7 +368,7 @@
                 id="fileBefore"
                 accept="image/*"
                 onchange="previewImage(this, 'prevBefore')"
-                class="w-full text-xs border rounded-lg p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700"
+                class="w-full text-xs border rounded-lg p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold"
               />
               <input type="hidden" id="existingBefore" />
               <img
@@ -280,15 +378,18 @@
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1"
-                >Foto After</label
+              <label class="block text-xs font-bold text-slate-700 mb-1"
+                >Foto After
+                <span class="text-[11px] font-normal text-emerald-600"
+                  >(Otomatis set status CLOSE)</span
+                ></label
               >
               <input
                 type="file"
                 id="fileAfter"
                 accept="image/*"
                 onchange="previewImage(this, 'prevAfter')"
-                class="w-full text-xs border rounded-lg p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-emerald-50 file:text-emerald-700"
+                class="w-full text-xs border rounded-lg p-1.5 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold"
               />
               <input type="hidden" id="existingAfter" />
               <img
@@ -303,14 +404,14 @@
             <button
               type="button"
               onclick="closeFormModal()"
-              class="px-4 py-2 border rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50"
+              class="px-4 py-2 border rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
               Batal
             </button>
             <button
               type="submit"
               id="btnSubmit"
-              class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-semibold shadow flex items-center"
+              class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-sm font-bold shadow flex items-center"
             >
               <span>Simpan ke Spreadsheet</span>
             </button>
@@ -343,7 +444,7 @@
         <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50">
           <div class="bg-white p-3 rounded-xl border shadow-sm">
             <span
-              class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded mb-2"
+              class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-2.5 py-1 rounded mb-2"
               >BEFORE</span
             >
             <div
@@ -353,7 +454,7 @@
           </div>
           <div class="bg-white p-3 rounded-xl border shadow-sm">
             <span
-              class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded mb-2"
+              class="inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-1 rounded mb-2"
               >AFTER</span
             >
             <div
@@ -386,7 +487,7 @@
         </div>
         <div class="p-6 space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1"
+            <label class="block text-xs font-bold text-slate-700 mb-1"
               >Web App URL (/exec)</label
             >
             <input
@@ -402,13 +503,13 @@
           <div class="flex justify-end gap-2">
             <button
               onclick="closeConfigModal()"
-              class="px-4 py-2 border rounded-lg text-sm"
+              class="px-4 py-2 border rounded-lg text-sm font-semibold"
             >
               Tutup
             </button>
             <button
               onclick="saveApiUrl()"
-              class="px-4 py-2 bg-blue-700 text-white rounded-lg text-sm font-medium"
+              class="px-4 py-2 bg-blue-700 text-white rounded-lg text-sm font-bold"
             >
               Simpan & Hubungkan
             </button>
@@ -420,12 +521,34 @@
     <script>
       // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA AGAR OTOMATIS TERHUBUNG DI SEMUA DEVICE
       const DEFAULT_GAS_URL =
-        "https://script.google.com/macros/s/AKfycbyHU2mGaux1VZ1PZZwKMlMqA1_cgws6gVSdjrf8YJmizqbeHCvUJ-KQ-8kmhNXuS7dEdA/exec";
+        "https://script.google.com/macros/s/AKfycbyaG42LTGj6TDszyH-wPCZuMe1MBSXpX8sw1IoDC5MswJ0OZ2KJMfTtN2bpaPIJI1I-pQ/exec";
 
       let GAS_URL =
         localStorage.getItem("wtp_gas_url") ||
         (DEFAULT_GAS_URL.startsWith("http") ? DEFAULT_GAS_URL : "");
       let complaints = [];
+
+      // Penentuan 3 Status (open, pending, close)
+      function getComplaintStatus(item) {
+        const hasAfter = item.fotoAfter && String(item.fotoAfter).trim() !== "";
+        if (hasAfter) return "close";
+
+        const hasAction = item.action && String(item.action).trim() !== "";
+        const hasTeknisi = item.teknisi && String(item.teknisi).trim() !== "";
+        if (hasAction || hasTeknisi) return "pending";
+
+        return "open";
+      }
+
+      function getStatusBadge(status) {
+        if (status === "close") {
+          return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>CLOSE</span>`;
+        } else if (status === "pending") {
+          return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-600 mr-1.5"></span>PENDING</span>`;
+        } else {
+          return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-600 mr-1.5"></span>OPEN</span>`;
+        }
+      }
 
       function updateConnectionBadge() {
         const el = document.getElementById("connectionStatus");
@@ -440,12 +563,12 @@
         updateConnectionBadge();
         if (!GAS_URL) {
           document.getElementById("tableBody").innerHTML =
-            `<tr><td colspan="8" class="text-center py-8 text-slate-500">Silakan klik tombol <b>API URL</b> di kanan atas untuk memasukkan URL Google Apps Script Anda.</td></tr>`;
+            `<tr><td colspan="10" class="text-center py-8 text-slate-500">Silakan klik tombol <b>API URL</b> di kanan atas untuk memasukkan URL Google Apps Script Anda.</td></tr>`;
           return;
         }
 
         document.getElementById("tableBody").innerHTML =
-          `<tr><td colspan="8" class="text-center py-8 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengambil data dari Spreadsheet...</td></tr>`;
+          `<tr><td colspan="10" class="text-center py-8 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengambil data dari Spreadsheet...</td></tr>`;
 
         try {
           const res = await fetch(GAS_URL);
@@ -460,22 +583,35 @@
           }
         } catch (err) {
           document.getElementById("tableBody").innerHTML =
-            `<tr><td colspan="8" class="text-center py-8 text-rose-500">Gagal terhubung ke Spreadsheet. Pastikan URL benar dan akses diatur ke <b>Anyone</b>.</td></tr>`;
+            `<tr><td colspan="10" class="text-center py-8 text-rose-500 font-semibold">Gagal terhubung ke Spreadsheet. Pastikan URL benar dan akses diatur ke <b>Anyone</b>.</td></tr>`;
         }
       }
 
       function updateStats() {
+        let countOpen = 0,
+          countPending = 0,
+          countClose = 0;
+        complaints.forEach((c) => {
+          const st = getComplaintStatus(c);
+          if (st === "close") countClose++;
+          else if (st === "pending") countPending++;
+          else countOpen++;
+        });
+
         document.getElementById("statTotal").innerText = complaints.length;
-        const done = complaints.filter(
-          (c) => c.fotoAfter && c.fotoAfter.trim() !== "",
-        ).length;
-        document.getElementById("statDone").innerText = done;
-        document.getElementById("statPending").innerText =
-          complaints.length - done;
+        document.getElementById("statOpen").innerText = countOpen;
+        document.getElementById("statPending").innerText = countPending;
+        document.getElementById("statClose").innerText = countClose;
+
         const clusters = new Set(
           complaints.map((c) => c.cluster).filter(Boolean),
         );
         document.getElementById("statCluster").innerText = clusters.size;
+      }
+
+      function quickFilterStatus(statusVal) {
+        document.getElementById("filterStatus").value = statusVal;
+        renderTable();
       }
 
       function populateClusterFilter() {
@@ -500,36 +636,43 @@
 
         const filtered = complaints.filter((item) => {
           const text =
-            `${item.barId} ${item.cluster} ${item.jenisKeluhan} ${item.detail} ${item.action} ${item.catatan}`.toLowerCase();
+            `${item.barId} ${item.cluster} ${item.jenisKeluhan} ${item.detail} ${item.action} ${item.catatan} ${item.teknisi}`.toLowerCase();
           const matchSearch = text.includes(search);
           const matchCluster = !clusterFilter || item.cluster === clusterFilter;
-          const hasAfter = item.fotoAfter && item.fotoAfter.trim() !== "";
-          const matchStatus =
-            !statusFilter || (statusFilter === "done" ? hasAfter : !hasAfter);
+          const itemStatus = getComplaintStatus(item);
+          const matchStatus = !statusFilter || itemStatus === statusFilter;
           return matchSearch && matchCluster && matchStatus;
         });
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">Tidak ada data keluhan yang cocok.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada data keluhan yang cocok.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = filtered
-          .map((item, idx) => {
-            const hasBefore = item.fotoBefore && item.fotoBefore.trim() !== "";
-            const hasAfter = item.fotoAfter && item.fotoAfter.trim() !== "";
+          .map((item) => {
+            const hasBefore =
+              item.fotoBefore && String(item.fotoBefore).trim() !== "";
+            const hasAfter =
+              item.fotoAfter && String(item.fotoAfter).trim() !== "";
+            const status = getComplaintStatus(item);
+
             return `
                     <tr class="hover:bg-slate-50 transition">
-                        <td class="py-3 px-4 font-bold text-blue-700 whitespace-nowrap">${escapeHtml(item.barId)}</td>
-                        <td class="py-3 px-4 font-medium whitespace-nowrap">${escapeHtml(item.cluster)}</td>
-                        <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md text-xs font-semibold">${escapeHtml(item.jenisKeluhan)}</span></td>
+                        <td class="py-3 px-4 font-extrabold text-blue-700 whitespace-nowrap">${escapeHtml(item.barId)}</td>
+                        <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(item.cluster)}</td>
+                        <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md text-xs font-bold">${escapeHtml(item.jenisKeluhan)}</span></td>
                         <td class="py-3 px-4 max-w-xs">
                             <p class="text-slate-800 line-clamp-2">${escapeHtml(item.detail)}</p>
                             ${item.catatan ? `<p class="text-xs text-slate-400 mt-1"><i class="fa-regular fa-note-sticky mr-1"></i>${escapeHtml(item.catatan)}</p>` : ""}
                         </td>
-                        <td class="py-3 px-4 text-slate-600">${escapeHtml(item.action || "-")}</td>
+                        <td class="py-3 px-4 text-slate-700 font-medium">${escapeHtml(item.action || "-")}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            ${item.teknisi ? `<span class="inline-flex items-center text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md"><i class="fa-solid fa-user-gear mr-1.5"></i>${escapeHtml(item.teknisi)}</span>` : '<span class="text-slate-400 text-xs">-</span>'}
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">${getStatusBadge(status)}</td>
                         <td class="py-3 px-4 text-center whitespace-nowrap">
-                            <button onclick='openCompareModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${hasAfter ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"} hover:opacity-80">
+                            <button onclick='openCompareModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${hasAfter ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"} hover:opacity-80">
                                 <i class="fa-regular fa-images"></i>
                                 ${hasBefore ? "Before" : "-"} / ${hasAfter ? "After" : "-"}
                             </button>
@@ -551,7 +694,6 @@
           .join("");
       }
 
-      // Kompresi gambar otomatis di browser sebelum dikirim ke Apps Script (agar cepat & hemat kuota Drive)
       function compressImage(file, maxWidth = 1000, quality = 0.75) {
         return new Promise((resolve) => {
           const reader = new FileReader();
@@ -603,13 +745,14 @@
           document.getElementById("existingAfter").value = "";
         } else {
           document.getElementById("modalTitle").innerText =
-            "Edit Data & Update Foto After";
+            "Edit Data & Update Penanganan";
           document.getElementById("rowIndex").value = data.rowIndex;
           document.getElementById("barId").value = data.barId;
           document.getElementById("cluster").value = data.cluster;
           document.getElementById("jenisKeluhan").value = data.jenisKeluhan;
           document.getElementById("detail").value = data.detail;
           document.getElementById("action").value = data.action;
+          document.getElementById("teknisi").value = data.teknisi || "";
           document.getElementById("catatan").value = data.catatan;
           document.getElementById("existingBefore").value =
             data.fotoBefore || "";
@@ -666,6 +809,7 @@
             jenisKeluhan: document.getElementById("jenisKeluhan").value,
             detail: document.getElementById("detail").value,
             action: document.getElementById("action").value,
+            teknisi: document.getElementById("teknisi").value,
             catatan: document.getElementById("catatan").value,
             fotoBefore: fotoBefore,
             fotoAfter: fotoAfter,
@@ -759,7 +903,6 @@
         );
       }
 
-      // Load data saat halaman dibuka
       fetchData();
     </script>
   </body>
