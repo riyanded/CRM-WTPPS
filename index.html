@@ -49,6 +49,13 @@
         </div>
         <div class="flex items-center gap-2">
           <button
+            onclick="openTechnicianModal()"
+            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition border border-blue-600"
+            title="Ubah Daftar 7 Teknisi"
+          >
+            <i class="fa-solid fa-users-gear mr-1"></i> Teknisi
+          </button>
+          <button
             onclick="openConfigModal()"
             class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition border border-blue-600"
             title="Pengaturan URL Apps Script"
@@ -454,15 +461,25 @@
               />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1"
-                >Teknisi</label
-              >
-              <input
-                type="text"
+              <div class="flex justify-between items-center mb-1">
+                <label class="block text-xs font-bold text-slate-700"
+                  >Teknisi</label
+                >
+                <button
+                  type="button"
+                  onclick="openTechnicianModal()"
+                  class="text-[11px] font-bold text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1"
+                  title="Edit daftar 7 nama teknisi"
+                >
+                  <i class="fa-solid fa-pen"></i> Atur Nama
+                </button>
+              </div>
+              <select
                 id="teknisi"
-                placeholder="Nama teknisi lapangan..."
-                class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
-              />
+                class="w-full px-3 py-2 border rounded-lg text-sm bg-white font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none"
+              >
+                <option value="">-- Pilih Teknisi --</option>
+              </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1"
@@ -537,6 +554,53 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Modal Pengaturan 7 Teknisi -->
+    <div
+      id="techModal"
+      class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center p-4 z-[55]"
+    >
+      <div
+        class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+      >
+        <div
+          class="bg-indigo-800 px-6 py-4 text-white flex justify-between items-center"
+        >
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-users-gear"></i>
+            <h3 class="font-bold text-base">Atur Daftar 7 Teknisi</h3>
+          </div>
+          <button
+            onclick="closeTechnicianModal()"
+            class="text-white/80 hover:text-white"
+          >
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+        <div class="p-6 space-y-3 max-h-[75vh] overflow-y-auto">
+          <p class="text-xs text-slate-500 mb-2">
+            Ubah nama di bawah ini untuk memperbarui pilihan dropdown teknisi:
+          </p>
+          <div id="techInputsContainer" class="space-y-2.5"></div>
+          <div class="flex justify-end gap-2 pt-4 border-t">
+            <button
+              type="button"
+              onclick="closeTechnicianModal()"
+              class="px-4 py-2 border rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onclick="saveTechnicians()"
+              class="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-sm font-bold shadow"
+            >
+              Simpan Daftar Teknisi
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -642,11 +706,96 @@
       const DEFAULT_GAS_URL =
         "https://script.google.com/macros/s/AKfycbz9424y7YIW0BivqNLRdJ2M_EbrKQKOKy7tpPnGcg_mA9MkH4xlUBKiRgNjmqPKWJooVg/exec";
 
+      const DEFAULT_TECHNICIANS = [
+        "Fajar",
+        "Teknisi 2",
+        "Teknisi 3",
+        "Teknisi 4",
+        "Teknisi 5",
+        "Teknisi 6",
+        "Teknisi 7",
+      ];
+
+      let technicians = JSON.parse(localStorage.getItem("wtp_technicians")) || [
+        ...DEFAULT_TECHNICIANS,
+      ];
+      while (technicians.length < 7) {
+        technicians.push(`Teknisi ${technicians.length + 1}`);
+      }
+      technicians = technicians.slice(0, 7);
+
       let GAS_URL =
         localStorage.getItem("wtp_gas_url") ||
         (DEFAULT_GAS_URL.startsWith("http") ? DEFAULT_GAS_URL : "");
       let complaints = [];
       let toastTimeout;
+
+      function populateTechnicianDropdown(selectedValue = "") {
+        const select = document.getElementById("teknisi");
+        const cleanList = technicians
+          .map((t) => String(t || "").trim())
+          .filter(Boolean);
+
+        let optionsHtml = `<option value="">-- Pilih Teknisi --</option>`;
+        cleanList.forEach((name) => {
+          optionsHtml += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+        });
+
+        // Jika data lama punya nama teknisi yang sudah diganti dari daftar, tetap tampilkan agar tidak hilang saat edit
+        if (selectedValue && !cleanList.includes(selectedValue)) {
+          optionsHtml += `<option value="${escapeHtml(selectedValue)}">${escapeHtml(selectedValue)} (Lama)</option>`;
+        }
+
+        select.innerHTML = optionsHtml;
+        select.value = selectedValue || "";
+      }
+
+      function openTechnicianModal() {
+        const container = document.getElementById("techInputsContainer");
+        container.innerHTML = technicians
+          .map(
+            (name, idx) => `
+            <div class="flex items-center gap-2">
+              <span class="w-6 text-xs font-extrabold text-slate-400">${idx + 1}.</span>
+              <input
+                type="text"
+                id="techOpt_${idx}"
+                value="${escapeHtml(name)}"
+                placeholder="Nama Teknisi ${idx + 1}"
+                class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+              />
+            </div>
+          `,
+          )
+          .join("");
+
+        const modal = document.getElementById("techModal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeTechnicianModal() {
+        document.getElementById("techModal").classList.add("hidden");
+        document.getElementById("techModal").classList.remove("flex");
+      }
+
+      function saveTechnicians() {
+        const currentSelected = document.getElementById("teknisi").value;
+        const updated = [];
+        for (let i = 0; i < 7; i++) {
+          const val = document.getElementById(`techOpt_${i}`).value.trim();
+          updated.push(val || `Teknisi ${i + 1}`);
+        }
+        technicians = updated;
+        localStorage.setItem("wtp_technicians", JSON.stringify(technicians));
+        populateTechnicianDropdown(currentSelected);
+        closeTechnicianModal();
+        showToast(
+          "Tersimpan",
+          "Daftar 7 teknisi berhasil diperbarui.",
+          "success",
+        );
+      }
 
       function showToast(title, message, type = "error") {
         const banner = document.getElementById("toastBanner");
@@ -921,6 +1070,7 @@
           document.getElementById("rowIndex").value = "";
           document.getElementById("existingBefore").value = "";
           document.getElementById("existingAfter").value = "";
+          populateTechnicianDropdown("");
         } else {
           document.getElementById("modalTitle").innerText =
             "Edit Data & Update Penanganan Bar ID";
@@ -954,7 +1104,7 @@
 
           document.getElementById("detail").value = data.detail || "";
           document.getElementById("action").value = data.action || "";
-          document.getElementById("teknisi").value = data.teknisi || "";
+          populateTechnicianDropdown(data.teknisi || "");
           document.getElementById("catatan").value = data.catatan || "";
           document.getElementById("existingBefore").value =
             data.fotoBefore || "";
@@ -1149,6 +1299,7 @@
         );
       }
 
+      populateTechnicianDropdown();
       fetchData();
     </script>
   </body>
