@@ -74,7 +74,7 @@
 
     <!-- Main Content -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <!-- Kartu Statistik (Bold & Menarik - Klik untuk filter cepat) -->
+      <!-- Kartu Statistik -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
         <div
           onclick="quickFilterStatus('')"
@@ -94,7 +94,7 @@
             </div>
           </div>
           <p class="text-[11px] font-bold text-slate-400 mt-3">
-            Semua Bar ID Terdaftar
+            Semua Tiket Masuk
           </p>
         </div>
 
@@ -291,20 +291,9 @@
                 type="text"
                 id="barId"
                 required
-                oninput="checkDuplicateBarId()"
                 placeholder="Contoh: CZN7-0036"
                 class="w-full px-3 py-2 border rounded-lg text-sm font-bold uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none"
               />
-              <!-- Notifikasi Peringatan Bar ID Duplikat -->
-              <p
-                id="barIdWarning"
-                class="hidden text-xs font-bold text-rose-600 mt-1.5 flex items-center gap-1"
-              >
-                <i class="fa-solid fa-triangle-exclamation"></i>
-                <span
-                  >Bar ID sudah ada! Tidak bisa membuat Bar ID yang sama.</span
-                >
-              </p>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1"
@@ -441,13 +430,13 @@
 
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1"
-              >Detail *</label
+              >Detail
+              <span class="font-normal text-slate-400">(Opsional)</span></label
             >
             <textarea
               id="detail"
-              required
               rows="2"
-              placeholder="Jelaskan kronologi atau lokasi spesifik..."
+              placeholder="Jelaskan kronologi atau lokasi spesifik (boleh dikosongkan)..."
               class="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"
             ></textarea>
           </div>
@@ -651,7 +640,7 @@
 
     <script>
       const DEFAULT_GAS_URL =
-        "https://script.google.com/macros/s/AKfycbw_aIo_1uFzxFbbKG4dsBbRYNxajq3Vdq7vEbNE0LVv4HvbuaSMbfpU8wpuvjM0Ig5ccg/exec";
+        "https://script.google.com/macros/s/AKfycbz9424y7YIW0BivqNLRdJ2M_EbrKQKOKy7tpPnGcg_mA9MkH4xlUBKiRgNjmqPKWJooVg/exec";
 
       let GAS_URL =
         localStorage.getItem("wtp_gas_url") ||
@@ -685,57 +674,6 @@
 
       function hideToast() {
         document.getElementById("toastBanner").classList.add("hidden");
-      }
-
-      // Cek real-time apakah Bar ID sudah ada di database
-      function checkDuplicateBarId() {
-        const barIdInput = document.getElementById("barId");
-        const warningEl = document.getElementById("barIdWarning");
-        const btnSubmit = document.getElementById("btnSubmit");
-        const currentRowIndex = document.getElementById("rowIndex").value;
-
-        const val = barIdInput.value.trim().toUpperCase();
-        if (!val) {
-          warningEl.classList.add("hidden");
-          barIdInput.classList.remove(
-            "border-rose-500",
-            "bg-rose-50",
-            "text-rose-700",
-          );
-          btnSubmit.disabled = false;
-          return false;
-        }
-
-        const isDuplicate = complaints.some((item) => {
-          const sameId =
-            String(item.barId || "")
-              .trim()
-              .toUpperCase() === val;
-          // Jika mode create, semua Bar ID yang sama dilarang
-          if (!currentRowIndex) return sameId;
-          // Jika mode edit, abaikan baris miliknya sendiri
-          return sameId && String(item.rowIndex) !== String(currentRowIndex);
-        });
-
-        if (isDuplicate) {
-          warningEl.classList.remove("hidden");
-          barIdInput.classList.add(
-            "border-rose-500",
-            "bg-rose-50",
-            "text-rose-700",
-          );
-          btnSubmit.disabled = true;
-          return true;
-        } else {
-          warningEl.classList.add("hidden");
-          barIdInput.classList.remove(
-            "border-rose-500",
-            "bg-rose-50",
-            "text-rose-700",
-          );
-          btnSubmit.disabled = false;
-          return false;
-        }
       }
 
       function toggleKeluhanLainnya() {
@@ -895,7 +833,7 @@
                         <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(item.cluster)}</td>
                         <td class="py-3 px-4 max-w-[220px]">${keluhanTags || "-"}</td>
                         <td class="py-3 px-4 max-w-xs">
-                            <p class="text-slate-800 line-clamp-2">${escapeHtml(item.detail)}</p>
+                            <p class="text-slate-800 line-clamp-2">${escapeHtml(item.detail || "-")}</p>
                             ${item.catatan ? `<p class="text-xs text-slate-400 mt-1"><i class="fa-regular fa-note-sticky mr-1"></i>${escapeHtml(item.catatan)}</p>` : ""}
                         </td>
                         <td class="py-3 px-4 text-slate-700 font-medium">${escapeHtml(item.action || "-")}</td>
@@ -969,11 +907,6 @@
         document.getElementById("prevBefore").classList.add("hidden");
         document.getElementById("prevAfter").classList.add("hidden");
         document.getElementById("inputKeluhanLainnya").classList.add("hidden");
-        document.getElementById("barIdWarning").classList.add("hidden");
-        document
-          .getElementById("barId")
-          .classList.remove("border-rose-500", "bg-rose-50", "text-rose-700");
-        document.getElementById("btnSubmit").disabled = false;
 
         const checkboxes = document.querySelectorAll(
           'input[name="jenisKeluhanOpt"]',
@@ -1019,10 +952,10 @@
             inpLainnya.value = customItems.join(", ");
           }
 
-          document.getElementById("detail").value = data.detail;
-          document.getElementById("action").value = data.action;
+          document.getElementById("detail").value = data.detail || "";
+          document.getElementById("action").value = data.action || "";
           document.getElementById("teknisi").value = data.teknisi || "";
-          document.getElementById("catatan").value = data.catatan;
+          document.getElementById("catatan").value = data.catatan || "";
           document.getElementById("existingBefore").value =
             data.fotoBefore || "";
           document.getElementById("existingAfter").value = data.fotoAfter || "";
@@ -1058,16 +991,10 @@
           return;
         }
 
-        // Cek ulang duplikat Bar ID sebelum submit
-        const barIdVal = document.getElementById("barId").value.trim();
-        if (checkDuplicateBarId()) {
-          showToast(
-            "Bar ID Sudah Ada!",
-            `Bar ID "${barIdVal}" sudah terdaftar. Silakan gunakan tombol Edit pada tabel untuk mengubah datanya.`,
-            "error",
-          );
-          return;
-        }
+        const barIdVal = document
+          .getElementById("barId")
+          .value.trim()
+          .toUpperCase();
 
         const selectedKeluhan = Array.from(
           document.querySelectorAll('input[name="jenisKeluhanOpt"]:checked'),
