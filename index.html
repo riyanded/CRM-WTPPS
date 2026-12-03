@@ -47,7 +47,7 @@
             </p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button
             onclick="openTechnicianModal()"
             class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition border border-blue-600"
@@ -62,13 +62,33 @@
           >
             <i class="fa-solid fa-gear mr-1"></i> API URL
           </button>
-          <button
-            onclick="fetchData()"
-            class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold transition border border-blue-600"
-            title="Refresh Data"
+
+          <!-- Kontrol Auto-Refresh & Manual Refresh -->
+          <div
+            class="flex items-center bg-blue-700 border border-blue-600 rounded-lg overflow-hidden"
           >
-            <i class="fa-solid fa-rotate"></i>
-          </button>
+            <button
+              onclick="fetchData(false)"
+              id="btnManualRefresh"
+              class="hover:bg-blue-600 text-white px-3 py-2 text-sm font-semibold transition"
+              title="Refresh Data Sekarang"
+            >
+              <i id="refreshIcon" class="fa-solid fa-rotate"></i>
+            </button>
+            <select
+              id="autoRefreshSelect"
+              onchange="changeAutoRefreshInterval()"
+              class="bg-blue-900/60 hover:bg-blue-900 text-white text-xs font-bold px-2.5 py-2 border-l border-blue-600 focus:outline-none cursor-pointer"
+              title="Interval Auto-Refresh"
+            >
+              <option value="0">Auto: Off</option>
+              <option value="15000">Auto: 15d</option>
+              <option value="30000" selected>Auto: 30d</option>
+              <option value="60000">Auto: 1m</option>
+              <option value="300000">Auto: 5m</option>
+            </select>
+          </div>
+
           <button
             onclick="openFormModal('create')"
             class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-bold transition shadow flex items-center"
@@ -729,6 +749,59 @@
         (DEFAULT_GAS_URL.startsWith("http") ? DEFAULT_GAS_URL : "");
       let complaints = [];
       let toastTimeout;
+      let autoRefreshTimer = null;
+      let isFetching = false;
+      let lastSyncTime = "";
+
+      function initAutoRefresh() {
+        const savedInterval = localStorage.getItem("wtp_auto_refresh");
+        const select = document.getElementById("autoRefreshSelect");
+        if (savedInterval !== null && select) {
+          select.value = savedInterval;
+        }
+        startAutoRefreshTimer();
+      }
+
+      function changeAutoRefreshInterval() {
+        const val = document.getElementById("autoRefreshSelect").value;
+        localStorage.setItem("wtp_auto_refresh", val);
+        startAutoRefreshTimer();
+      }
+
+      function isAnyModalOpen() {
+        const modalIds = [
+          "formModal",
+          "techModal",
+          "compareModal",
+          "configModal",
+        ];
+        return modalIds.some((id) => {
+          const el = document.getElementById(id);
+          return el && !el.classList.contains("hidden");
+        });
+      }
+
+      function startAutoRefreshTimer() {
+        if (autoRefreshTimer) {
+          clearInterval(autoRefreshTimer);
+          autoRefreshTimer = null;
+        }
+
+        const intervalMs = parseInt(
+          document.getElementById("autoRefreshSelect").value,
+          10,
+        );
+        updateConnectionBadge();
+
+        if (intervalMs > 0) {
+          autoRefreshTimer = setInterval(() => {
+            // Jangan ganggu saat user sedang membuka modal atau tab sedang disembunyikan
+            if (!isAnyModalOpen() && !document.hidden) {
+              fetchData(true);
+            }
+          }, intervalMs);
+        }
+      }
 
       function populateTechnicianDropdown(selectedValue = "") {
         const select = document.getElementById("teknisi");
@@ -741,7 +814,6 @@
           optionsHtml += `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
         });
 
-        // Jika data lama punya nama teknisi yang sudah diganti dari daftar, tetap tampilkan agar tidak hilang saat edit
         if (selectedValue && !cleanList.includes(selectedValue)) {
           optionsHtml += `<option value="${escapeHtml(selectedValue)}">${escapeHtml(selectedValue)} (Lama)</option>`;
         }
@@ -861,38 +933,65 @@
 
       function updateConnectionBadge() {
         const el = document.getElementById("connectionStatus");
+        const select = document.getElementById("autoRefreshSelect");
+        const intervalSec = select ? parseInt(select.value, 10) / 1000 : 0;
+
         if (GAS_URL) {
-          el.innerHTML = `<i class="fa-solid fa-circle text-emerald-400 text-[10px] mr-1"></i> Terhubung ke Google Sheets`;
+          const syncText = lastSyncTime ? ` • Sync ${lastSyncTime}` : "";
+          const autoText =
+            intervalSec > 0
+              ? ` (Auto ${intervalSec >= 60 ? intervalSec / 60 + "m" : intervalSec + "d"})`
+              : "";
+          el.innerHTML = `<i class="fa-solid fa-circle text-emerald-400 text-[10px] mr-1"></i> Terhubung ke Google Sheets${autoText}${syncText}`;
         } else {
           el.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-300 mr-1"></i> URL Apps Script belum diatur (Klik tombol API URL)`;
         }
       }
 
-      async function fetchData() {
+      async function fetchData(silent = false) {
+        if (isFetching) return;
         updateConnectionBadge();
+
         if (!GAS_URL) {
           document.getElementById("tableBody").innerHTML =
             `<tr><td colspan="10" class="text-center py-8 text-slate-500">Silakan klik tombol <b>API URL</b> di kanan atas untuk memasukkan URL Google Apps Script Anda.</td></tr>`;
           return;
         }
 
-        document.getElementById("tableBody").innerHTML =
-          `<tr><td colspan="10" class="text-center py-8 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengambil data dari Spreadsheet...</td></tr>`;
+        isFetching = true;
+        const refreshIcon = document.getElementById("refreshIcon");
+        if (refreshIcon) refreshIcon.classList.add("fa-spin");
+
+        if (!silent && complaints.length === 0) {
+          document.getElementById("tableBody").innerHTML =
+            `<tr><td colspan="10" class="text-center py-8 text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Mengambil data dari Spreadsheet...</td></tr>`;
+        }
 
         try {
-          const res = await fetch(GAS_URL);
+          // Tambahkan parameter timestamp agar browser tidak membaca cache lama
+          const separator = GAS_URL.includes("?") ? "&" : "?";
+          const res = await fetch(`${GAS_URL}${separator}_t=${Date.now()}`);
           const json = await res.json();
+
           if (json.status === "success") {
             complaints = json.data;
+            const now = new Date();
+            lastSyncTime = now.toTimeString().slice(0, 8);
             populateClusterFilter();
             updateStats();
             renderTable();
-          } else {
+            updateConnectionBadge();
+          } else if (!silent) {
             showToast("Gagal Memuat Data", json.message, "error");
           }
         } catch (err) {
-          document.getElementById("tableBody").innerHTML =
-            `<tr><td colspan="10" class="text-center py-8 text-rose-500 font-semibold">Gagal terhubung ke Spreadsheet. Pastikan URL benar dan akses diatur ke <b>Anyone</b>.</td></tr>`;
+          if (!silent) {
+            document.getElementById("tableBody").innerHTML =
+              `<tr><td colspan="10" class="text-center py-8 text-rose-500 font-semibold">Gagal terhubung ke Spreadsheet. Pastikan URL benar dan akses diatur ke <b>Anyone</b>.</td></tr>`;
+          }
+        } finally {
+          isFetching = false;
+          if (refreshIcon) refreshIcon.classList.remove("fa-spin");
         }
       }
 
@@ -1208,7 +1307,7 @@
           if (json.status === "success") {
             closeFormModal();
             showToast("Berhasil", json.message, "success");
-            fetchData();
+            fetchData(true);
           } else {
             showToast("Gagal Menyimpan", json.message, "error");
           }
@@ -1234,7 +1333,7 @@
           const json = await res.json();
           if (json.status === "success") {
             showToast("Dihapus", "Data Bar ID berhasil dihapus.", "success");
-            fetchData();
+            fetchData(true);
           }
         } catch (err) {
           showToast(
@@ -1282,7 +1381,7 @@
         localStorage.setItem("wtp_gas_url", url);
         GAS_URL = url;
         closeConfigModal();
-        fetchData();
+        fetchData(false);
       }
 
       function escapeHtml(str) {
@@ -1299,8 +1398,16 @@
         );
       }
 
+      // Langsung sync ulang ketika pengguna kembali membuka tab browser
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !isAnyModalOpen()) {
+          fetchData(true);
+        }
+      });
+
       populateTechnicianDropdown();
-      fetchData();
+      initAutoRefresh();
+      fetchData(false);
     </script>
   </body>
 </html>
